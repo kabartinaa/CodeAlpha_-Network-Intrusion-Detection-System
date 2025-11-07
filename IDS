@@ -1,0 +1,72 @@
+STEP BY STEP TO PERFORM INTRUSION DEDECTION SYSTEM:
+
+STEP 1: sudo apt update
+STEP 2: sudo apt upgrade -y
+STEP 3: sudo apt install suricata -y
+STEP 4: ip a // get system ip , kali linux
+STEP 5: // get the file to configure the ip 
+        sudo mousepad /etc/suricata/suricata.yaml
+        // in this file for the VASRS section 
+        // in HOME_NET : "ENTER SYSTEM IP" and sav  
+STEP 6: sudo suricata-update
+STEP 7: craete a rule file to define ping rule 
+STEP 8: nano ping-flood.rules
+        alert icmp any any -> $HOME_NET any (msg:"PING FLOOD DETECTION - Excessive ICMP Echo Requests"; itype:8; flow:to_server; detection_filter:track by_src, count 50, seconds 1; classtype:attempted-dos; sid:1000001; rev:1;)
+        alert icmp any any -> $HOME_NET any (msg:"PING FLOOD DETECTION - Rapid ICMP Echo Requests"; itype:8; flow:to_server; detection_filter:track by_src, count 100, seconds 10; classtype:attempted-dos; sid:1000002; rev:1;)
+STEP 9: add the created file to suricata.yaml
+STEP 10: go to file add ping-flood.rules
+          rule-files:
+  - suricata.rules 
+  - /home/kali/ping-flood.rules
+     # <--- rule created by me 
+
+STEP 11 : to tets the working 
+sudo suricata -T -c /etc/suricata/suricata.yaml -i eth0
+i: suricata: This is Suricata version 8.0.1 RELEASE running in SYSTEM mode
+i: mpm-hs: Rule group caching - loaded: 34 newly cached: 79 total cacheable: 113
+i: suricata: Configuration provided was successfully loaded. Exiting.
+i: device: eth0: packets: 0, drops: 0 (0.00%), invalid chksum: 0
+
+STEP 12 : create ping-flood.py file and enter content to ping
+from pythonping import ping
+
+host_address = input("Enetr ip address: ")
+while True:
+    try:
+        result = ping(
+            host_address,
+            count=10000,
+            size=1000,
+            timeout=1
+        )
+        
+        print(result)
+        
+    except KeyboardInterrupt:
+        print("Ping flood script stopped by user.")
+        break
+    except Exception as e:
+        print(f"An error occurred: {e}")
+        break 
+    
+    input("Press Enter to continue pinging or Ctrl+C to stop...")
+
+STEP 13: run this in one terminal : sudo suricata -T -c /etc/suricata/suricata.yaml -i eth0
+STEP 14: in 2nd terminal run : tail -f /var/log/suricata/fast.log
+STEP 15: run the above python code : 
+OUTPUT:
+Enetr ip address:  192.168.150.128
+Reply from 192.168.150.128, 1028 bytes in 1.53ms
+Reply from 192.168.150.128, 1028 bytes in 0.72ms
+Reply from 192.168.150.128, 1028 bytes in 2.02ms
+
+STEP 16 : view the captured packets in 2nd terminal -->> 
+1/07/2025-09:22:22.165052  [**] [1:1000001:1] PING FLOOD DETECTION - Excessive ICMP Echo Requests [**] [Classification: Attempted Denial of Service] [Priority: 2] {ICMP} 192.168.150.1:8 -> 192.168.150.128:0
+11/07/2025-09:22:22.165052  [**] [1:1000002:1] PING FLOOD DETECTION - Rapid ICMP Echo Requests [**] [Classification: Attempted Denial of Service] [Priority: 2] {ICMP} 192.168.150.1:8 -> 192.168.150.128:0
+11/07/2025-09:22:22.165986  [**] [1:1000001:1] PING FLOOD DETECTION - Excessive ICMP Echo Requests [**] [Classification: Attempted Denial of Service] [Priority: 2] {ICMP} 192.168.150.1:8 -> 192.168.150.128:0
+11/07/2025-09:22:22.165986  [**] [1:1000002:1] PING FLOOD DETECTION - Rapid ICMP Echo Requests [**] [Classification: Attempted Denial of Service] [Priority: 2] {ICMP} 192.168.150.1:8 -> 192.168.150.128:0
+11/07/2025-09:22:22.166726  [**] [1:1000001:1] PING FLOOD DETECTION - Excessive ICMP Echo Requests [**] [Classification: Attempted Denial of Service] [Priority: 2] {ICMP} 192.168.150.1:8 -> 192.168.150.128:0
+11/07/2025-09:22:22.166726  [**] [1:1000002:1] PING FLOOD DETECTION - Rapid ICMP Echo Requests [**] [Classification: Attempted Denial of Service] [Priority: 2] {ICMP} 192.168.150.1:8 -> 192.168.150.128:0
+
+
+    
